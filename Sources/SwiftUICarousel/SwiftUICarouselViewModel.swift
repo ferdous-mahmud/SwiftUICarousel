@@ -74,10 +74,12 @@ public class SwiftUICarouselViewModel<Data, ID>: ObservableObject where Data: Ra
         
         setupAutoScroll()
         
-        // Sync currentIndex with binding
+        // Sync currentIndex with binding (deferred to avoid state modification during view update)
         $currentIndex
             .sink { [weak self] newIndex in
-                self?.indexBinding.wrappedValue = newIndex
+                Task { @MainActor in
+                    self?.indexBinding.wrappedValue = newIndex
+                }
             }
             .store(in: &cancellables)
     }
@@ -163,8 +165,10 @@ public class SwiftUICarouselViewModel<Data, ID>: ObservableObject where Data: Ra
         // Pause timer and reset timing to prevent immediate auto-scroll
         isTimerActive = false
         
-        // Update binding to reflect the manual change
-        indexBinding.wrappedValue = newValue
+        // Update binding to reflect the manual change (deferred to avoid state modification during view update)
+        Task { @MainActor [weak self] in
+            self?.indexBinding.wrappedValue = newValue
+        }
         
         // Reset timing and reactivate timer after a brief delay
         // This gives user time to continue interacting if needed
